@@ -1,73 +1,53 @@
 # Legion Power Toggle
 
-App leve e residente em Rust (nativo, sem runtime, ~1 único `.exe`) pra alternar o modo de
-energia do notebook (Silencioso / Equilibrado / Desempenho) via `llt` (Legion Toolkit CLI),
-com um atalho de teclado global e uma notificação "toast" própria em estilo iOS: cantos
-arredondados, sombra suave, leve gradiente de vidro e fade/slide de entrada e saída.
+A lightweight, resident Windows app written in Rust (native, no runtime, a single `.exe`) to cycle your laptop's power mode (Quiet / Balance / Performance) via `llt` (Legion Toolkit CLI), with a global hotkey and a custom iOS-style toast notification: rounded corners, soft shadow, subtle glass gradient, and smooth fade/slide transitions.
 
-Sem console, sem janela visível, sem precisar abrir pasta nenhuma: fica na bandeja e reage
-ao atalho a qualquer momento, inclusive logo após ligar o PC.
+No console, no visible window, no need to keep any folder open: it lives in the system tray and responds to the hotkey at any time, including right after boot.
 
-## Por que Rust
+## Why Rust
 
-Pra um daemon que fica residente o tempo todo e precisa acordar instantaneamente num hotkey
-global, o ideal é: binário nativo, sem GC, sem runtime pra inicializar, consumo de RAM na
-casa de poucos MB e footprint em disco de algumas centenas de KB. Rust com bindings diretos
-pro Win32 (via `windows-sys`, sem nenhuma dependência pesada) entrega exatamente isso — daí a
-escolha, em vez de Go (runtime + GC maior) ou Python (interpretador inteiro residente).
+For a daemon that stays resident at all times and needs to wake up instantly on a global hotkey, you want a native binary with no GC, no runtime startup cost, only a few MB of RAM usage, and a disk footprint of a few hundred KB. Rust with direct Win32 bindings (via `windows-sys`, without heavy dependencies) delivers exactly that — over Go (larger runtime + GC) or Python (an entire resident interpreter).
 
-## Funcionalidades
+## Features
 
-- **Atalho global** (padrão `Ctrl+Alt+P`, configurável) — funciona em qualquer lugar do
-  Windows, inclusive com outro programa em foco.
-- **Toast customizado**, desenhado à mão em ARGB pré-multiplicado (sem GDI+, sem imagens
-  externas): sombra com blur aproximado, cantos arredondados, borda de vidro, bolinha de
-  destaque colorida por modo, animação de entrada/saída suave.
-- **Ícone na bandeja** que reflete o modo atual (cor muda: azul = silencioso, verde =
-  equilibrado, laranja = desempenho), com menu de contexto pra selecionar o modo direto,
-  ligar/desligar o início automático, ou sair.
-- **Instância única**: se você rodar o `.exe` de novo (ex.: um atalho fixado na barra de
-  tarefas), ele simplesmente manda um "alterna agora" pra instância já em execução, em vez
-  de abrir duplicado.
-- **Início automático com o Windows**, sem precisar deixar nenhuma pasta aberta ou clicar em
-  executável — uma vez instalado, é só apertar o atalho.
+- **Global hotkey** (default `Ctrl+Alt+P`, configurable) — works anywhere on Windows, even when another app has focus.
+- **Custom toast**, hand-drawn in premultiplied ARGB (no GDI+, no external images): approximated blurred shadow, rounded corners, glass border, mode-colored accent dot, and smooth fade/slide animations.
+- **Tray icon** reflecting the current mode (blue = quiet, green = balance, orange = performance), with a context menu to pick a mode directly, toggle auto-start, or exit.
+- **Single instance**: running the `.exe` again (e.g., from a taskbar shortcut) simply tells the running instance to toggle instead of opening a duplicate.
+- **Auto-start with Windows**, so once installed you just press the hotkey.
 
-## 1. Compilando
+## 1. Building
 
-Você vai precisar do Rust instalado na sua máquina Windows (o build precisa rodar no Windows
-por causa das bibliotecas do sistema — `user32`, `gdi32`, `shell32`):
+You need Rust installed on Windows (the build must run on Windows because of system libraries — `user32`, `gdi32`, `shell32`):
 
-1. Instale o Rust: https://rustup.rs (aceite as opções padrão; ele já traz o MSVC linker).
-2. Abra um terminal na pasta do projeto e rode:
+1. Install Rust: https://rustup.rs (accept the default options; it includes the MSVC linker).
+2. Open a terminal in the project folder and run:
 
    ```powershell
    cargo build --release
    ```
 
-3. O executável final fica em `target\release\legion-power-toggle.exe` — sozinho, sem DLLs
-   extras pra copiar junto.
+3. The resulting binary is `target\release\lpt.exe` — standalone, with no extra DLLs to copy.
 
-## 2. Instalando
+## 2. Installing
 
-Com o PowerShell na pasta do projeto:
+From PowerShell in the project folder:
 
 ```powershell
 .\install.ps1
 ```
 
-Isso compila (se precisar), copia o `.exe` pra `%LOCALAPPDATA%\LegionPowerToggle\`, registra
-o início automático no Registro (`HKCU\...\Run`) e já inicia o app. Pra desinstalar tudo:
+This builds (if needed), copies the `.exe` to `%LOCALAPPDATA%\LegionPowerToggle\`, registers auto-start in the Registry (`HKCU\...\Run`), and starts the app. To uninstall everything:
 
 ```powershell
 .\uninstall.ps1
 ```
 
-> Se preferir fazer manualmente: copie o `.exe` pra onde quiser e ative "Iniciar com o
-> Windows" pelo próprio menu da bandeja (botão direito no ícone).
+> If you prefer installing manually: copy the `.exe` wherever you like and enable auto-start from the tray icon context menu (right-click the icon).
 
-## 3. Configuração
+## 3. Configuration
 
-Na primeira execução, o app cria `%APPDATA%\LegionPowerToggle\config.txt`:
+On first run, the app creates `%APPDATA%\LegionPowerToggle\config.txt`:
 
 ```ini
 hotkey_mods=ctrl+alt
@@ -76,99 +56,77 @@ llt_path=llt
 llt_gui_path=
 ```
 
-- `hotkey_mods`: combine com `+` — `ctrl`, `alt`, `shift`, `win`.
-- `hotkey_key`: uma letra (`P`) ou uma tecla de função (`F13`, `SPACE`, etc.).
-- `llt_path`: deixe `llt` se o Legion Toolkit CLI já estiver no PATH, ou coloque o caminho
-  completo do `.exe` (ex.: `C:\Program Files\Lenovo\LegionToolkit\LenovoLegionToolkit.CLI.exe`).
-- `llt_gui_path`: caminho do `Lenovo Legion Toolkit.exe` (a GUI) — usado pra reabri-lo
-  automaticamente quando uma troca de modo falha por ele não estar aberto. Deixe vazio pra
-  usar o padrão `C:\Program Files\LenovoLegionToolkit\Lenovo Legion Toolkit.exe`.
+- `hotkey_mods`: combine with `+` — `ctrl`, `alt`, `shift`, `win`.
+- `hotkey_key`: a letter (`P`) or a function/special key (`F13`, `SPACE`, etc.).
+- `llt_path`: leave as `llt` if the Legion Toolkit CLI is on your `PATH`, or provide the full path to the `.exe` (e.g., `C:\Program Files\Lenovo\LegionToolkit\LenovoLegionToolkit.CLI.exe`).
+- `llt_gui_path`: path to `Lenovo Legion Toolkit.exe` (the GUI) — used to automatically relaunch it when a mode switch fails because it isn't running. Leave blank to use the default `C:\Program Files\Lenovo\LegionToolkit\Lenovo Legion Toolkit.exe`.
 
-Edite o arquivo e reinicie o app (feche pelo menu da bandeja e abra de novo) pra aplicar.
+Edit the file and restart the app (exit from the tray menu and launch it again) to apply changes.
 
-## 4. Quando o Legion Toolkit não está aberto
+## 4. When Legion Toolkit Is Not Running
 
-O modo de energia é aplicado pelo Legion Toolkit (a GUI). Se ele estiver fechado quando você
-apertar o atalho, o app:
+Power modes are applied by the Legion Toolkit GUI. If it is closed when you press the hotkey, the app:
 
-1. Tenta trocar normalmente e **confirma a troca** lendo o modo de volta;
-2. Se não confirmar, **reabre a GUI do Legion Toolkit**, espera ele inicializar (~4s) e tenta
-   de novo uma vez;
-3. Se mesmo assim falhar, mostra um **toast de erro** (bolinha vermelha) em vez de mentir que
-   trocou, e o ícone da bandeja volta a refletir o modo real.
+1. Tries to switch normally and **confirms the change** by reading the mode back;
+2. If unconfirmed, **relaunches the Legion Toolkit GUI**, waits for it to initialize (~4s), and retries once;
+3. If it still fails, shows an **error toast** (red dot) instead of pretending the switch succeeded, and reverts the tray icon to reflect the actual mode.
 
-A janela do LLT pode abrir visível nessa ressuscitação — daí em diante ela fica minimizada na
-bandeja (se essa for sua configuração dentro do LLT). Pra minimizar a ocorrência, vale ativar
-"Iniciar com o Windows" nas configurações do próprio Legion Toolkit.
+The LLT window may briefly appear during this relaunch and then stay minimized to the tray (depending on your LLT settings). To minimize this, enable "Start with Windows" in Legion Toolkit's own settings.
 
-## 5. Se o `llt` precisar de privilégios de administrador
+## 5. If `llt` Needs Administrator Privileges
 
-Algumas instalações do Legion Toolkit exigem elevação pra trocar o modo de energia. Como o
-início automático padrão (`HKCU\...\Run`) roda sem elevação, se o toggle não estiver
-funcionando, troque por uma Tarefa Agendada com "Executar com privilégios mais altos":
+Some Legion Toolkit setups require elevation to switch power modes. Since the default auto-start entry (`HKCU\...\Run`) runs unelevated, if toggling does not work, switch to a Scheduled Task with "Run with highest privileges":
 
 ```powershell
-$acao    = New-ScheduledTaskAction -Execute "$env:LOCALAPPDATA\LegionPowerToggle\legion-power-toggle.exe"
-$gatilho = New-ScheduledTaskTrigger -AtLogOn
-$config  = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
-Register-ScheduledTask -TaskName "LegionPowerToggle" -Action $acao -Trigger $gatilho `
-    -Settings $config -RunLevel Highest -Force
+$action   = New-ScheduledTaskAction -Execute "$env:LOCALAPPDATA\LegionPowerToggle\lpt.exe"
+$trigger  = New-ScheduledTaskTrigger -AtLogOn
+$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+Register-ScheduledTask -TaskName "LegionPowerToggle" -Action $action -Trigger $trigger `
+    -Settings $settings -RunLevel Highest -Force
 ```
 
-Depois disso, desative o início automático pelo menu da bandeja (pra não abrir duas vezes) e
-reinicie a sessão uma vez.
+Afterwards, disable auto-start from the tray menu (so it doesn't launch twice) and sign out/back in once.
 
-## 6. Uso do dia a dia
+## 6. Daily Usage
 
-- **`Ctrl+Alt+P`** (ou o que você configurar): alterna Silencioso → Equilibrado → Desempenho
-  → Silencioso, mostrando o toast.
-- **Clique esquerdo no ícone da bandeja**: mesma coisa que o atalho.
-- **Clique direito**: escolhe um modo específico, abre a personalização do toast, liga/desliga
-  o início automático, ou sai.
+- **`Ctrl+Alt+P`** (or whatever you configured): cycles Quiet → Balance → Performance → Quiet, showing the toast.
+- **Left-click the tray icon**: same as the hotkey.
+- **Right-click**: choose a specific mode, open toast customization, toggle auto-start, or exit.
 
-### Personalizando o toast
+### Customizing the Toast
 
-Botão direito no ícone da bandeja → **Personalizar toast...** abre um painel com pré-visualização
-ao vivo: tema (Escuro, Claro, Noite ou uma cor sua), formato, opacidade, desfoque,
-refração, sombra, posição na tela e duração. **Testar** mostra o toast sem salvar, **Salvar**
-(ou Enter) grava no `config.txt`, e o X ou Esc fecha descartando.
+Right-click the tray icon → open toast customization for a live-preview panel: theme (Dark, Light, Night, or a custom color), shape, opacity, blur, refraction, shadow, screen position, and duration. **Test** previews the toast without saving, **Save** (or Enter) writes to `config.txt`, and X or Esc closes and discards changes.
 
-### Argumentos de linha de comando (pra ir direto num modo)
+### Command-Line Arguments (Direct Mode Switching)
 
-O `.exe` aceita um argumento opcional — útil pra criar atalhos/hotkeys separados por modo
-(pelo Gerenciador de Tarefas do Windows, AutoHotkey, PowerToys Keyboard Manager, etc.), em
-vez de só alternar:
+The `.exe` accepts an optional argument — useful for binding separate shortcuts/hotkeys per mode (via Windows Task Manager, AutoHotkey, PowerToys Keyboard Manager, etc.) instead of just cycling:
 
 ```powershell
-legion-power-toggle.exe --toggle        # alterna (mesmo comportamento do hotkey padrão)
-legion-power-toggle.exe --quiet         # vai direto pro Silencioso
-legion-power-toggle.exe --balance       # vai direto pro Equilibrado
-legion-power-toggle.exe --performance   # vai direto pro Desempenho
-lpt -r                                  # recria o ícone da bandeja (o mesmo que --repair-tray)
+lpt.exe --toggle        # cycle (same as the default hotkey)
+lpt.exe --quiet         # switch directly to Quiet
+lpt.exe --balance       # switch directly to Balance
+lpt.exe --performance   # switch directly to Performance
+lpt -r                  # recreate the tray icon (same as --repair-tray)
 ```
 
-Rodar o `.exe` com um desses argumentos nunca abre uma segunda instância: se o app já está
-residente, o comando é só encaminhado pra ele (instantâneo); se não está, ele inicia e já
-aplica o modo pedido.
+Running the `.exe` with any of these arguments never opens a second instance: if the app is already running, the command is forwarded to it immediately; otherwise, it launches and applies the requested mode.
 
-## Personalizando a aparência
+## Customizing the Appearance
 
-Tudo que dá forma ao toast está no topo de `src/toast.rs` — tamanho do cartão, raio dos
-cantos, intensidade/raio do blur da sombra, cores de cada modo (em `src/power.rs`,
-`cor_destaque`), tempos de fade/slide. É só ajustar as constantes e rodar `cargo build
---release` de novo.
+Everything that shapes the toast is at the top of `src/toast.rs` — card size, corner radius, shadow blur intensity/radius, per-mode colors (in `src/power.rs`, `cor_destaque`), and fade/slide timings. Adjust the constants and run `cargo build --release` again.
 
-## Estrutura do projeto
+## Project Structure
 
 ```
 src/
-  main.rs    janela oculta, hotkey, bandeja, menu de contexto, orquestração
-  power.rs   chamadas ao llt (CreateProcess invisível), ciclo de modos
-  toast.rs   renderização do toast (canvas ARGB manual) + animação + ícone da bandeja
-  config.rs  config.txt e início automático (Registro do Windows)
+  main.rs         hidden window, hotkey, tray icon, context menu, orchestration
+  power.rs        llt calls (hidden CreateProcess), mode cycling
+  toast.rs        toast rendering (manual ARGB canvas) + animation + tray icon
+  config.rs       config.txt and auto-start (Windows Registry)
+  settings_ui.rs  live toast customization panel
+  util.rs         shared helpers
 ```
 
-## Limitações conhecidas
+## Known Limitations
 
-- Sem escala por DPI (o toast tem tamanho fixo em pixels — em monitores com escala muito
-  alta ele fica proporcionalmente menor).
+- No DPI scaling (the toast has a fixed pixel size — on high-DPI displays it appears proportionally smaller).
